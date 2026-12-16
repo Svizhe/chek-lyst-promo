@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1f4e63">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Чек-лист Промо">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Чек-лист Промо</title>
+<style>
+/* Чек-лист Промо — застосунок промоутера «Свіже з Ферми» */
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:#f4f9fb;color:#0f2a3a;font:16px/1.45 -apple-system,"Segoe UI",Roboto,system-ui,sans-serif}
+button{font:inherit;cursor:pointer}
+input,select,textarea{font:inherit}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #e0115f;outline-offset:2px}
+#app{max-width:560px;margin:0 auto;min-height:100vh;padding-bottom:env(safe-area-inset-bottom)}
+.sb{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:calc(env(safe-area-inset-top) + 8px) 16px 6px;font-size:13px;color:#4d6878;background:#f4f9fb;position:sticky;top:0;z-index:5}
+.sync{border:0;border-radius:999px;padding:3px 10px;font-size:12px;background:#d7eee4;color:#14583c}
+.sync.q{background:#fdf0cc;color:#7a5200}.sync.off{background:#f6d5d5;color:#8a1c1c}
+.wrap{padding:0 14px 110px}
+.hd{background:#1f4e63;color:#fff;border-radius:16px;padding:12px 14px;margin-bottom:12px}
+.hd b{font-size:19px;display:block}
+.hd small{color:#cfe2ea;font-size:13px}
+.sticky{position:sticky;top:34px;z-index:4}
+.lb{font-size:15px;font-weight:700;margin:14px 0 6px}
+.lb .opt{font-weight:400;color:#4d6878;font-size:13px}
+.req{color:#d0021b;font-size:22px;line-height:0;vertical-align:-4px;margin-left:3px}
+.fld{width:100%;border:1px solid #b9cfd9;border-radius:12px;padding:12px;font-size:16px;background:#fff;color:#0f2a3a}
+.fld.need{border:2px solid #d0021b;background:#fff4f4}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;border:0;border-radius:14px;padding:15px;font-size:17px;font-weight:600;background:#1f4e63;color:#fff;margin-top:12px}
+.btn.sec{background:#e1edf2;color:#1f4e63}.btn.red{background:#fbe3e3;color:#8a1c1c}.btn.grn{background:#3aa76d;color:#fff}
+.btn svg{width:24px;height:24px;flex:none}
+.btn:disabled{opacity:.5}
+.row2{display:flex;gap:8px}.row2 .btn{margin-top:8px}
+.card{background:#fff;border:1px solid #d6e5ec;border-radius:14px;padding:10px 12px;margin-top:10px}
+.card h3{font-size:17px;margin:0 0 6px;color:#1f4e63}
+.q{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 0;border-top:1px solid #edf3f6}
+.q:first-of-type{border-top:0}
+.q>span:first-child{font-weight:700}
+.yn{display:flex;gap:6px;flex:none}
+.yn button{border:1px solid #b9cfd9;background:#fff;border-radius:10px;padding:9px 13px;font-size:15px;color:#4d6878;min-width:52px}
+.yn button.y{background:#d7eee4;border-color:#7cc4a0;color:#14583c;font-weight:600}
+.yn button.n{background:#f6d5d5;border-color:#e39a9a;color:#8a1c1c;font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid #b9cfd9;background:#fff;border-radius:999px;padding:9px 13px;font-size:15px;color:#1f4e63}
+.chip.on{background:#1f4e63;color:#fff;border-color:#1f4e63}
+.cnt{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;text-align:center}
+.cnt div{background:#eef4f7;border-radius:12px;padding:8px 2px}
+.cnt span{font-size:13px;color:#4d6878;display:block;font-weight:700}
+.cnt b{font-size:24px}
+.pm{display:flex;justify-content:center;gap:8px;margin-top:4px}
+.pm button{width:42px;height:42px;border-radius:12px;border:1px solid #b9cfd9;background:#fff;font-size:22px;color:#1f4e63}
+.ok{color:#14583c;font-size:14px;margin-top:6px}.warn{color:#8a5a00;font-size:14px}.bad{color:#8a1c1c;font-size:14px}
+.nav{position:fixed;left:0;right:0;bottom:0;background:#f4f9fb;padding:6px 14px calc(12px + env(safe-area-inset-bottom));border-top:1px solid #d6e5ec;z-index:6}
+.nav .in{max-width:532px;margin:0 auto;display:flex;gap:8px}
+.nav .in>div{flex:1;text-align:center}
+.nav small{display:block;font-size:12px;color:#4d6878;font-weight:700;margin-bottom:3px;min-height:15px}
+.nav .btn{margin:0}
+.nav .btn.ready{background:#3aa76d;box-shadow:0 0 0 4px #bfe6cf;animation:pulse 1.6s infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 8px #d7eee4}}
+.prog{height:6px;border-radius:6px;background:#3f7891;overflow:hidden;margin-top:8px}
+.prog i{display:block;height:100%;background:#7cc4a0}
+.pin{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.pin button{padding:16px;border-radius:14px;border:1px solid #d6e5ec;background:#fff;font-size:22px;color:#1f4e63}
+.dots{display:flex;justify-content:center;gap:14px;margin:12px 0}
+.dots i{width:15px;height:15px;border-radius:50%;border:2px solid #1f4e63}
+.dots i.f{background:#1f4e63}
+.who{display:grid;gap:6px}
+.who button{text-align:left;border:1px solid #d6e5ec;background:#fff;border-radius:12px;padding:12px;font-size:16px;color:#0f2a3a}
+.who button.on{border-color:#1f4e63;background:#e6f0f4}
+.ph{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.ph img,.ph i{width:62px;height:62px;border-radius:10px;object-fit:cover;background:#cfe2ea;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:11px;color:#1f4e63;text-align:center}
+.sheet{position:fixed;left:0;right:0;bottom:0;background:#fff;border-radius:18px 18px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));box-shadow:0 -8px 24px rgba(15,42,58,.2);z-index:8}
+.sheet .in{max-width:532px;margin:0 auto}
+.kv{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:8px 0;border-top:1px solid #edf3f6;font-size:15px}
+.kv:first-child{border-top:0}
+.tile{background:#fff;border:1px solid #d6e5ec;border-radius:14px;padding:13px;display:flex;justify-content:space-between;align-items:center;margin-top:10px;width:100%;text-align:left;color:#0f2a3a;font-size:16px}
+.tile small{display:block;color:#4d6878;font-size:13px}
+.badge{font-size:13px;border-radius:999px;padding:4px 10px;background:#fdf0cc;color:#7a5200}
+.pill{display:inline-block;font-weight:700;font-size:12px;border-radius:999px;padding:3px 9px;white-space:nowrap}
+.s-ok{background:#d7eee4;color:#14583c}.s-late{background:#fdf0cc;color:#7a5200}.s-viol{background:#f6d5d5;color:#8a1c1c}.s-early{background:#e4d7f5;color:#5b2a86}.s-ea{background:#d4e6f1;color:#1f4e63}.s-skip{background:#e3e8ec;color:#3a4a55}.s-res{background:#fde7d3;color:#7a3d00}
+.hint{font-size:13px;color:#4d6878;margin-top:5px}
+.tm{border:1px dashed #b9cfd9;background:#fff;border-radius:8px;padding:2px 8px;font-weight:700;color:#0f2a3a}
+.rec{background:#f6d5d5!important;color:#8a1c1c!important}
+.link{background:none;border:0;color:#3f7891;text-decoration:underline;padding:4px;font-size:14px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<input type="file" id="camIn" accept="image/*" capture="environment" hidden>
+<input type="file" id="audIn" accept="audio/*" capture hidden>
+<script>
+{
+// ════════ НАЛАШТУВАННЯ ════════
+const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzrLTAe22x7hoXSSE1ubxahPWwm9xYnkq1YDS6_F7nmh77NL3cA4gEeoKM0VK6EQ4-k/exec';
+const VERSION = '1.0';
+
+// ════════ ДОВІДНИКИ ════════
+const G = [['Локація',['Погоджено з владою','Є дозвіл','Видиме місце','Реклама на підходах']],
+  ['Робота екіпажу',['Вітається першим','Супутній товар','Акційний товар','Швидке обслуговування','Стандарти дотримано']],
+  ['Вітрина',['Заповнена','Своєчасне додавання','Простікеровано','Всі цінники','Чиста']]];
+const NQ = G.reduce((a,g)=>a+g[1].length,0);
+const QUICK = ['Молоко','Сметана','Сир к/м','Розливна група','Власне вироб.'];
+const COMM = ['Запізнення','Закрити локацію','Збільшити час на 10 хв','Скарга на товар','Мало людей'];
+const SKIPR = ['Екіпаж не заїхав','Точку закрито','Погода','Інше'];
+const NOPHOTO = ['Камера не працює','Немає пам’яті в телефоні','Інше'];
+const CAM='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.5"/></svg>';
+const MIC='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M9 21h6"/></svg>';
+const PIN_SVG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>';
+
+// ════════ СТАН ════════
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad = n => String(n).padStart(2,'0');
+const nowHM = () => { const d=new Date(); return pad(d.getHours())+':'+pad(d.getMinutes()); };
+const todayStr = () => { const d=new Date(); return pad(d.getDate())+'.'+pad(d.getMonth()+1)+'.'+d.getFullYear(); };
+const isoToUa = s => s ? s.split('-').reverse().join('.') : '';
+const uaToIso = s => s ? s.split('.').reverse().join('-') : '';
+const tm = s => { const m=String(s||'').match(/(\d{1,2}):(\d{2})/); return m?Number(m[1])*60+Number(m[2]):null; };
+
+let D = {}; try { D = JSON.parse(localStorage.getItem('ckp')||'{}'); } catch(e) { D = {}; }
+D.trips = D.trips || {}; D.cfg = D.cfg || {ok:5,viol:10,ea:5,early:0,res:''}; D.routes = D.routes || [];
+const U = { scr: D.token ? 'home' : 'login', sel:null, pin:'', err:'', need:[], sheet:null, sync:'', rec:null, busy:false };
+function store(){ try { localStorage.setItem('ckp', JSON.stringify(D)); } catch(e) { U.err='Пам’ять телефона заповнена'; } }
+const trip = () => D.trips[D.cur];
+
+// ════════ IndexedDB для фото і голосу ════════
+const idb = new Promise((res,rej)=>{ const r=indexedDB.open('ckp',1); r.onupgradeneeded=()=>r.result.createObjectStore('files',{keyPath:'fid'}); r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error); });
+const tx = (mode, fn) => idb.then(db=>new Promise((res,rej)=>{ const t=db.transaction('files',mode); const s=t.objectStore('files'); const out=fn(s); t.oncomplete=()=>res(out&&out.result); t.onerror=()=>rej(t.error); }));
+const fput = o => tx('readwrite', s=>s.put(o));
+const fall = () => tx('readonly', s=>s.getAll());
+const fdel = k => tx('readwrite', s=>s.delete(k));
+
+// ════════ СЕРВЕР ════════
+async function api(body, timeout=30000){
+  if (!navigator.onLine) throw new Error('offline');
+  const ctl = new AbortController(); const t = setTimeout(()=>ctl.abort(), timeout);
+  try {
+    const r = await fetch(SCRIPT_URL, { method:'POST', body: JSON.stringify(Object.assign({token:D.token}, body)), signal: ctl.signal, redirect:'follow' });
+    const j = await r.json();
+    if (j.auth) { D.token=null; store(); U.scr='login'; render(); }
+    return j;
+  } finally { clearTimeout(t); }
+}
+
+// ════════ СИНХРОНІЗАЦІЯ (автоматично, під час заповнення) ════════
+let syncTimer=null, syncing=false;
+function dirty(){ const t=trip(); if(t){ t.dirty=true; t.upd=Date.now(); } store(); clearTimeout(syncTimer); syncTimer=setTimeout(sync,1500); }
+async function sync(){
+  if (syncing || !D.token) return; syncing=true;
+  try {
+    if (!navigator.onLine) { U.sync='off'; return; }
+    // 1) фото і голос
+    const files = await fall();
+    for (const f of files) {
+      const t = D.trips[f.trip]; if (!t) { await fdel(f.fid); continue; }
+      const j = await api({ a:'file', kind:f.kind, mime:f.mime, b64:f.b64, n:f.n, date:t.date, route:t.route }, 90000);
+      if (j.ok) {
+        const p = t.points[f.n-1]; const list = f.kind==='voice' ? p.voices : f.kind==='main' ? [p.mainPhoto].filter(Boolean) : p.photos;
+        const it = list.find(x=>x.fid===f.fid); if (it) it.url=j.url;
+        await fdel(f.fid); t.dirty=true; store();
+      } else break;
+    }
+    // 2) дані виїздів
+    for (const id of Object.keys(D.trips)) {
+      const t = D.trips[id]; if (!t.dirty) continue;
+      const sentAt = t.upd;
+      const j = await api({ a:'save', trip:t });
+      if (j.ok) { if (t.upd===sentAt) t.dirty=false; t.synced=nowHM(); D.lastSync=nowHM(); store(); }
+    }
+    const left = (await fall()).length + Object.values(D.trips).filter(t=>t.dirty).length;
+    U.sync = left ? 'q' : 'ok';
+  } catch(e) { U.sync = navigator.onLine ? 'q' : 'off'; }
+  finally { syncing=false; bar(); }
+}
+setInterval(sync, 20000);
+addEventListener('online', sync);
+addEventListener('offline', ()=>{ U.sync='off'; bar(); });
+
+async function loadInit(){
+  try { const j = await api({a:'init'}); if (j.ok) { D.routes=j.routes; D.cfg=j.cfg; D.today=j.today; D.initAt=Date.now(); store(); render(); } } catch(e) {}
+}
+
+// ════════ СТАТУСИ ════════
+const arrSt = (f,p) => { const d=tm(f)-tm(p), c=D.cfg; return d<=c.ok?'По графіку':d<c.viol?'Запізнення':'Порушення'; };
+const depSt = (f,p) => { const d=tm(f)-tm(p), c=D.cfg; return d< -c.early?'Ранній виїзд':d<=c.ok?'По графіку':d<c.viol?'Пізній виїзд':'Порушення'; };
+const SC = {'По графіку':'s-ok','Запізнення':'s-late','Пізній виїзд':'s-late','Порушення':'s-viol','Ранній виїзд':'s-early','Ранній приїзд':'s-ea','Пропуск':'s-skip'};
+const pill = s => `<span class="pill ${SC[s]||'s-res'}">${esc(s)}</span>`;
+const answered = p => Object.keys(p.a).length;
+const complete = p => !!(p.skip || (p.arr && p.dep && (p.mainPhoto || p.nophoto)));
+
+// ════════ ЕКРАНИ ════════
+function bar(){
+  const el = document.querySelector('.sb .sync'); if (!el) return;
+  const q = Object.values(D.trips).filter(t=>t.dirty).length;
+  el.className = 'sync ' + (U.sync==='off'?'off':(U.sync==='q'||q)?'q':'');
+  el.textContent = U.sync==='off' ? 'Немає зв’язку — все збережено' : (U.sync==='q'||q) ? 'Відправляється…' : (D.lastSync ? '✓ у таблиці '+D.lastSync : 'Онлайн');
+}
+const top = () => `<div class="sb"><span>${esc(D.name||'Чек-лист Промо')}</span><button class="sync" data-a="sync"></button></div>`;
+
+function vLogin(){
+  const list = D.promoters || [];
+  const keys = '123456789'.split('').concat(['←','0','']);
+  return top()+`<div class="wrap"><div class="hd"><b>Чек-лист Промо</b><small>Оберіть себе і введіть PIN</small></div>
+  ${list.length?'':`<p class="warn">${navigator.onLine?'Завантаження списку…':'Для першого входу потрібен інтернет'}</p>`}
+  <div class="who">${list.map((p,i)=>`<button data-a="sel" data-i="${i}" class="${U.sel===i?'on':''}"><b>${esc(p.name)}</b> <small style="color:#4d6878">· ${esc(p.fil)}</small></button>`).join('')}</div>
+  ${U.sel!=null?`<div class="lb" style="text-align:center">PIN</div><div class="dots">${[0,1,2,3].map(i=>`<i class="${i<U.pin.length?'f':''}"></i>`).join('')}</div>
+  ${U.err?`<p class="bad" style="text-align:center;font-weight:700">${esc(U.err)}</p>`:''}
+  <div class="pin">${keys.map(k=>k?`<button data-a="pin" data-k="${k}">${k}</button>`:'<span></span>').join('')}</div>`:''}</div>`;
+}
+
+function vHome(){
+  const list = Object.values(D.trips).sort((a,b)=>b.created-a.created);
+  const open = list.find(t=>!t.finished);
+  return top()+`<div class="wrap"><div class="hd"><b>Вітаємо, ${esc((D.name||'').split(' ')[0])}</b><small>${esc(D.fil)} · ${todayStr()}</small></div>
+  ${D.today?`<div class="card"><span class="badge">За графіком сьогодні: ${esc(D.today)}</span></div>`:''}
+  ${open?`<button class="btn grn" data-a="open" data-id="${open.id}">Продовжити: ${esc(open.route)} · ${esc(open.date)}</button>`:''}
+  <button class="btn" data-a="new">Новий виїзд</button>
+  <button class="tile" data-a="go" data-s="my"><span><b>Моя аналітика</b><small>слабкі точки, попит, порушення</small></span><span>›</span></button>
+  <button class="tile" data-a="go" data-s="hist"><span><b>Історія виїздів</b><small>за останній місяць</small></span><span>${list.length}</span></button>
+  ${D.routes.length?'':`<p class="warn">Маршрути ще не завантажені — потрібен інтернет.</p>`}
+  <p class="hint">Версія ${VERSION}. <button class="link" data-a="logout">Вийти</button></p></div>`;
+}
+
+function vTitle(){
+  const t = U.draft; const n = k => U.need.includes(k)?' need':'';
+  return top()+`<div class="wrap"><div class="hd"><b>Новий виїзд</b><small>${esc(D.fil)}</small></div>
+  <div class="lb">Маршрут<span class="req">*</span></div>
+  <select class="fld${n('r')}" id="fR"><option value="">— оберіть маршрут —</option>${D.routes.map((r,i)=>`<option value="${i}" ${t.ri===i?'selected':''}>${esc(r.name)}${r.days?' ('+esc(r.days)+')':''} · ${r.points.length} т.</option>`).join('')}</select>
+  <div class="lb">Дата<span class="req">*</span></div><input type="date" class="fld${n('d')}" id="fD" value="${esc(uaToIso(t.date))}">
+  <div class="lb">Водій<span class="req">*</span></div><input class="fld${n('v')}" id="fV" placeholder="Прізвище та ім’я" value="${esc(t.driver)}">
+  <div class="lb">Продавець <span class="opt">(пусто, якщо водій-продавець)</span></div><input class="fld" id="fS" value="${esc(t.seller)}">
+  <div class="lb">№ авто <span class="opt">(необов’язково)</span></div><input class="fld" id="fA" placeholder="АІ 1234 КМ" value="${esc(t.car)}">
+  ${U.need.length?`<p class="bad" style="font-weight:700;margin-top:10px">Заповніть поля з червоною зірочкою</p>`:`<p class="hint"><span class="req" style="font-size:16px">*</span> — обов’язково перед початком</p>`}
+  <button class="btn" data-a="start">Почати маршрут</button><button class="btn sec" data-a="go" data-s="home">Назад</button></div>`;
+}
+
+const yn = (p,q) => { const v=p.a[q]; return `<div class="q"><span>${esc(q)}</span><span class="yn"><button data-a="yn" data-q="${esc(q)}" data-v="так" class="${v==='так'?'y':''}">Так</button><button data-a="yn" data-q="${esc(q)}" data-v="ні" class="${v==='ні'?'n':''}">Ні</button></span></div>`; };
+
+function vPoint(){
+  const t=trip(), i=t.i, p=t.points[i], n=t.points.length, pl=p.plan;
+  const conv = p.people ? Math.round(p.buyers/p.people*100) : null;
+  const prog = p.skip ? 100 : Math.round(((p.arr?1:0)+(p.dep?1:0)+(p.mainPhoto||p.nophoto?1:0)+answered(p))/(NQ+3)*100);
+  let h = top()+`<div class="wrap"><div class="hd sticky"><b>Точка ${i+1} з ${n} · план ${esc(pl[0])}–${esc(pl[1])}</b><small>${esc(pl[2])}</small><div class="prog"><i style="width:${prog}%"></i></div></div>`;
+  if (p.skip) h += `<div class="card"><h3>Точку пропущено ${pill('Пропуск')}</h3><p class="bad" style="margin:0">Причина: ${esc(p.skip)}</p><button class="btn sec" data-a="unskip">Скасувати пропуск</button></div>`;
+  else if (!p.arr) h += `<button class="btn grn" data-a="arr">Прибув</button><button class="btn red" data-a="skipask">Пропуск</button>`;
+  else {
+    h += `<div class="card"><div class="kv"><b>Прибуття</b><span><input type="time" class="tm" data-t="arr" value="${esc(p.arr)}"> ${pill(arrSt(p.arr,pl[0]))}</span></div>
+    ${D.cfg.res?`<div class="chips" style="margin-top:4px"><button class="chip ${p.extra?'on':''}" data-a="extra">${esc(D.cfg.res)}</button></div>`:''}
+    ${p.gps?`<div class="ok">GPS ✓ (±${Math.round(p.gps.acc)} м)</div>`:U.gpsBusy?`<div class="hint">Визначаю GPS…</div>`:`<div class="bad">GPS: ${esc(p.gpsErr||'не отримано')} <button class="link" data-a="gps">повторити</button></div>`}</div>`;
+    if (!p.mainPhoto && !p.nophoto) {
+      h += `<div class="card"><h3>Фото точки — обов’язково</h3><p class="hint" style="margin-top:0">Машина + орієнтир з маршрутного листа. Без фото чек-лист точки не відкриється.</p>
+      <button class="btn grn" data-a="mainphoto">${CAM}Зробити фото точки</button><button class="link" data-a="nophotoask">Камера не працює</button></div></div>`;
+      if (U.sheet==='nophoto') h += `<div class="sheet"><div class="in"><b>Чому немає фото точки?</b><div class="chips" style="margin-top:10px">${NOPHOTO.map(r=>`<button class="chip" data-a="nophoto" data-q="${r}">${r}</button>`).join('')}</div><button class="btn sec" data-a="close">Скасувати</button></div></div>`;
+      return h + navHtml(t,i,n,p);
+    }
+    h += `<div class="card"><div class="kv"><b>Фото точки</b>${p.mainPhoto?`<span>${p.mainPhoto.th?`<img src="${p.mainPhoto.th}" alt="фото точки" style="width:54px;height:54px;border-radius:8px;object-fit:cover;vertical-align:middle">`:''} ${esc(p.mainPhoto.at)} ${p.mainPhoto.url?'✓':''}</span>`:`<span class="bad">${esc(p.nophoto)}</span>`}</div></div>`;
+    G.forEach(g=>{
+      h += `<div class="card"><h3>${g[0]}</h3>${g[1].map(q=>yn(p,q)).join('')}</div>`;
+      if (g[0]==='Локація') h += `<div class="card"><h3>Трафік</h3><div class="cnt">
+        <div><span>Замір, хв</span><b>${p.mins}</b><div class="pm"><button data-a="c" data-k="mins" data-d="-5">−</button><button data-a="c" data-k="mins" data-d="5">+</button></div></div>
+        <div><span>Людей</span><b>${p.people}</b><div class="pm"><button data-a="c" data-k="people" data-d="-1">−</button><button data-a="c" data-k="people" data-d="1">+</button></div></div>
+        <div><span>Покупців</span><b>${p.buyers}</b><div class="pm"><button data-a="c" data-k="buyers" data-d="-1">−</button><button data-a="c" data-k="buyers" data-d="1">+</button></div></div></div>
+        <div class="kv" style="margin-top:6px"><span><b>Конверсія</b> (сама)</span><b>${conv==null?'—':conv+'%'}</b></div></div>`;
+    });
+    h += `<div class="card"><h3>Попит</h3><div class="lb" style="margin-top:0">Що продається краще</div>
+      <div class="chips">${QUICK.map(q=>`<button class="chip ${p.best.includes(q)?'on':''}" data-a="best" data-q="${q}">${q}</button>`).join('')}</div>
+      ${p.best.includes('Розливна група')?`<input class="fld" style="margin-top:8px" data-f="pour" placeholder="Розливна група: точна назва" value="${esc(p.pour)}">`:''}
+      ${p.best.includes('Власне вироб.')?`<input class="fld" style="margin-top:8px" data-f="own" placeholder="Власне вироб.: що саме" value="${esc(p.own)}">`:''}
+      <div class="lb">Питають, а немає</div><input class="fld" data-f="none" placeholder="Напишіть від руки, через кому" value="${esc(p.none)}"></div>
+    <div class="card"><h3>Конкуренція</h3><div class="q"><span>Є конкуренти</span><span class="yn"><button data-a="comp" data-v="так" class="${p.comp==='так'?'n':''}">Так</button><button data-a="comp" data-v="ні" class="${p.comp==='ні'?'y':''}">Ні</button></span></div>
+      ${p.comp==='так'?`<div class="lb">Конкурент (хто)</div><input class="fld" data-f="who" placeholder="Назва магазину чи фірми" value="${esc(p.who)}">
+      <div class="lb">Опис товару конкурента</div><input class="fld" data-f="cgoods" placeholder="Що продають" value="${esc(p.cgoods)}">
+      <div class="lb">Опис цін конкурента</div><input class="fld" data-f="cprice" placeholder="Дешевше / дорожче, на скільки" value="${esc(p.cprice)}">`:''}</div>
+    <div class="card"><h3>Рішення</h3><div class="chips">${['Залишити точку','Змінити час','Посилити рекламу'].map(d=>`<button class="chip ${p.dec===d?'on':''}" data-a="dec" data-q="${d}">${d}</button>`).join('')}</div></div>
+    <div class="card"><h3>Коментар</h3><div class="chips">${COMM.map(c=>`<button class="chip ${p.cm.includes(c)?'on':''}" data-a="cm" data-q="${c}">${c}</button>`).join('')}</div>
+      <input class="fld" style="margin-top:8px" data-f="txt" placeholder="Свій текст" value="${esc(p.txt)}">
+      <div class="row2"><button class="btn sec" data-a="photo">${CAM}Фото${p.photos.length?' ('+p.photos.length+')':''}</button>
+      <button class="btn sec ${U.rec?'rec':''}" data-a="voice">${MIC}${U.rec?'Стоп ●':'Голос'+(p.voices.length?' ('+p.voices.length+')':'')}</button></div>
+      ${p.photos.length?`<div class="ph">${p.photos.map(x=>x.th?`<img src="${x.th}" alt="фото">`:'<i>фото</i>').join('')}</div>`:''}
+      ${p.photos.length||p.voices.length?`<p class="hint">${p.photos.concat(p.voices).every(x=>x.url)?'✓ Фото і голос у таблиці':'Підуть самі, щойно буде зв’язок'}</p>`:''}</div>
+    ${p.dep?`<div class="card"><div class="kv"><b>Виїзд</b><span><input type="time" class="tm" data-t="dep" value="${esc(p.dep)}"> ${pill(depSt(p.dep,pl[1]))}</span></div></div>`:`<button class="btn" data-a="dep">Виїхав</button>`}
+    <p class="hint">Заповнено ${answered(p)} з ${NQ} пунктів</p>`;
+  }
+  h += `</div>`;
+  if (U.sheet==='skip') h += `<div class="sheet"><div class="in"><b>Чому точку пропущено?</b><div class="chips" style="margin-top:10px">${SKIPR.map(r=>`<button class="chip" data-a="skip" data-q="${r}">${r}</button>`).join('')}</div><button class="btn sec" data-a="close">Скасувати</button></div></div>`;
+  else if (U.sheet==='next') h += `<div class="sheet"><div class="in"><b>Перейти до точки ${i+2} з ${n}?</b><div class="row2"><button class="btn" data-a="next">Так, далі</button><button class="btn sec" data-a="close">Ні</button></div></div></div>`;
+  else h += navHtml(t,i,n,p);
+  return h;
+}
+function navHtml(t,i,n,p){
+  const last = i===n-1;
+  return `<div class="nav"><div class="in"><div><small>${i>0?'Точка '+i:'Головна'}</small><button class="btn sec" data-a="prev">‹ Назад</button></div>
+  <div><small>${last?'Усі точки':'Точка '+(i+2)}</small><button class="btn ${complete(p)?'ready':''}" data-a="next">${last?'Підсумок':'Далі ›'}</button></div></div></div>`;
+}
+
+function calc(t){
+  const ok=t.points.filter(p=>!p.skip&&p.arr); const sum=k=>ok.reduce((a,p)=>a+p[k],0);
+  const sc=gi=>{let y=0,n=0;ok.forEach(p=>G[gi][1].forEach(q=>{if(p.a[q]){n++;if(p.a[q]==='так')y++}}));return n?Math.round(y/n*100):null};
+  const cnt={}; t.points.forEach(p=>{ if(p.skip){cnt['Пропуск']=(cnt['Пропуск']||0)+1;return}
+    if(p.arr) cnt[arrSt(p.arr,p.plan[0])]=(cnt[arrSt(p.arr,p.plan[0])]||0)+1; if(p.dep) cnt[depSt(p.dep,p.plan[1])]=(cnt[depSt(p.dep,p.plan[1])]||0)+1; });
+  return {done:ok.length, ppl:sum('people'), buy:sum('buyers'), conv:sum('people')?Math.round(sum('buyers')/sum('people')*100):null, loc:sc(0), crew:sc(1), vit:sc(2), cnt,
+    photos:t.points.reduce((a,p)=>a+p.photos.length,0), left:t.points.filter(p=>!complete(p)).length};
+}
+
+function vSum(){
+  const t=trip(), c=calc(t), f=v=>v==null?'—':v+'%';
+  const order=['По графіку','Запізнення','Пізній виїзд','Порушення','Ранній виїзд','Ранній приїзд','Пропуск'];
+  return top()+`<div class="wrap"><div class="hd"><b>Підсумок виїзду</b><small>${esc(t.route)} · ${esc(t.date)}</small></div>
+  ${c.left?`<p class="warn" style="font-weight:700">Не завершено точок: ${c.left}. Можна повернутися і дописати.</p>`:''}
+  <div class="card"><h3>Точки</h3><div class="kv"><b>Пройдено</b><b>${c.done} з ${t.points.length}</b></div>
+  ${order.filter(s=>c.cnt[s]).map(s=>`<div class="kv"><span>${pill(s)}</span><b>${c.cnt[s]}</b></div>`).join('')}</div>
+  <div class="card"><h3>Показники</h3>
+  <div class="kv"><b>Людей / покупців</b><b>${c.ppl} / ${c.buy}</b></div><div class="kv"><b>Конверсія</b><b>${f(c.conv)}</b></div>
+  <div class="kv"><b>Локація</b><b>${f(c.loc)}</b></div><div class="kv"><b>Робота екіпажу</b><b>${f(c.crew)}</b></div>
+  <div class="kv"><b>Вітрина</b><b>${f(c.vit)}</b></div><div class="kv"><b>Фото</b><b>${c.photos}</b></div></div>
+  <p class="hint">Дані вже йдуть у таблицю під час заповнення. «Завершити» ставить позначку в графіку.</p>
+  ${t.finished?`<p class="ok" style="font-weight:700">Виїзд завершено ${esc(t.finishedAt||'')}</p><button class="btn" data-a="go" data-s="my">Моя аналітика</button>`:`<button class="btn grn" data-a="finish">Завершити виїзд</button>`}
+  <button class="btn sec" data-a="back">Повернутися до точок</button><button class="btn sec" data-a="go" data-s="home">На головну</button></div>`;
+}
+
+function vHist(){
+  const list=Object.values(D.trips).sort((a,b)=>b.created-a.created);
+  return top()+`<div class="wrap"><div class="hd"><b>Історія виїздів</b><small>зберігається на телефоні 31 день</small></div>
+  ${list.length?list.map(t=>`<button class="tile" data-a="open" data-id="${t.id}"><span><b>${esc(t.date)} · ${esc(t.route)}</b><small>${t.finished?'завершено':'не завершено'} · ${t.dirty?'відправляється':'у таблиці'}</small></span><span>›</span></button>`).join(''):'<p class="hint">Поки порожньо</p>'}
+  <button class="btn sec" data-a="go" data-s="home">На головну</button></div>`;
+}
+
+function vMy(){
+  const m=D.my||{};
+  const list=(a,f)=>a&&a.length?a.map(f).join(''):'<p class="hint" style="margin:0">Поки немає даних</p>';
+  return top()+`<div class="wrap"><div class="hd"><b>Моя аналітика</b><small>${esc(D.fil)} · цей місяць ${D.myAt?'· оновлено '+esc(D.myAt):''}</small></div>
+  <div class="cnt"><div><span>Виїздів</span><b>${m.trips??'—'}</b></div><div><span>Конверсія</span><b>${m.conv!=null?m.conv+'%':'—'}</b></div><div><span>Екіпажі</span><b>${m.crew!=null?m.crew+'%':'—'}</b></div></div>
+  <div class="card"><h3>Порушення екіпажів</h3>${list(m.viol,x=>`<div class="kv"><span>${esc(x[0])}</span>${pill(x[1])}</div>`)}</div>
+  <div class="card"><h3>Найменше людей</h3>${list(m.weak,x=>`<div class="kv"><span>${esc(x[0])}</span><b class="${x[1]<3?'bad':''}">${x[1]} люд.</b></div>`)}</div>
+  <div class="card"><h3>Питають, а немає</h3>${list(m.none,x=>`<div class="kv"><span>${esc(x[0])}</span><b>${x[1]}</b></div>`)}</div>
+  <div class="card"><h3>Перевірити наступного разу</h3>${list(m.check,x=>`<div class="kv"><span>${esc(x[0])}</span><b>${esc(x[1])}</b></div>`)}</div>
+  <button class="btn sec" data-a="go" data-s="home">На головну</button></div>`;
+}
+
+const VIEWS={login:vLogin,home:vHome,title:vTitle,point:vPoint,sum:vSum,hist:vHist,my:vMy};
+function render(keep){ const y=keep?scrollY:0; $('app').innerHTML=VIEWS[U.scr](); bar(); scrollTo(0,keep?y:0); }
+
+// ════════ ДІЇ ════════
+const newPoint = plan => ({plan, arr:'', dep:'', gps:null, gpsErr:'', mainPhoto:null, nophoto:'', skip:'', extra:'', a:{}, mins:10, people:0, buyers:0, best:[], pour:'', own:'', none:'', comp:'', who:'', cgoods:'', cprice:'', dec:'', cm:[], txt:'', photos:[], voices:[]});
+const toggle = (arr,v) => arr.includes(v) ? arr.filter(x=>x!==v) : arr.concat([v]);
+
+async function act(a, d){
+  const t=trip(), p=t&&t.points?t.points[t.i]:null;
+  switch(a){
+    case 'sync': sync(); return;
+    case 'sel': U.sel=Number(d.i); U.pin=''; U.err=''; break;
+    case 'pin':
+      if (d.k==='←') { U.pin=U.pin.slice(0,-1); break; }
+      if (U.pin.length>=4 || U.busy) return;
+      U.pin+=d.k; U.err='';
+      if (U.pin.length===4) {
+        render(true); U.busy=true;
+        try { const pr=D.promoters[U.sel]; const j=await api({a:'login', name:pr.name, pin:U.pin});
+          if (j.ok) { D.token=j.token; D.name=j.name; D.fil=j.fil; store(); U.scr='home'; loadInit(); sync(); } else { U.err=j.err; U.pin=''; }
+        } catch(e) { U.err='Немає зв’язку. Для входу потрібен інтернет'; U.pin=''; }
+        U.busy=false;
+      }
+      break;
+    case 'logout': D.token=null; D.name=''; store(); U.scr='login'; loadPromoters(); break;
+    case 'go': U.scr=d.s; U.sheet=null; if (d.s==='my') loadMy(); break;
+    case 'new': U.draft={ri:null, date:todayStr(), driver:'', seller:'', car:''}; U.need=[]; U.scr='title'; if (!D.routes.length) loadInit(); break;
+    case 'open': D.cur=d.id; store(); U.scr='point'; break;
+    case 'start': {
+      const ri=$('fR').value, dt=isoToUa($('fD').value), dr=$('fV').value.trim();
+      Object.assign(U.draft,{ri:ri===''?null:Number(ri), date:dt, driver:dr, seller:$('fS').value.trim(), car:$('fA').value.trim()});
+      U.need=[ri===''&&'r', !dt&&'d', !dr&&'v'].filter(Boolean);
+      if (U.need.length) break;
+      const r=D.routes[U.draft.ri], id=Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+      D.trips[id]={id, created:Date.now(), date:dt, route:r.name, driver:dr, seller:U.draft.seller, car:U.draft.car, i:0, points:r.points.map(newPoint), finished:false};
+      D.cur=id; U.scr='point'; dirty(); break; }
+    case 'arr': p.arr=nowHM(); U.camFor='main'; $('camIn').value=''; $('camIn').click(); dirty(); getGps(p); break;
+    case 'mainphoto': U.camFor='main'; $('camIn').value=''; $('camIn').click(); return;
+    case 'nophotoask': U.sheet='nophoto'; break;
+    case 'nophoto': p.nophoto=d.q; U.sheet=null; dirty(); break;
+    case 'dep': p.dep=nowHM(); dirty(); break;
+    case 'gps': getGps(p); return;
+    case 'extra': p.extra=p.extra?'':D.cfg.res; dirty(); break;
+    case 'skipask': U.sheet='skip'; break;
+    case 'skip': p.skip=d.q; U.sheet=t.i<t.points.length-1?'next':null; dirty(); break;
+    case 'unskip': p.skip=''; dirty(); break;
+    case 'close': U.sheet=null; break;
+    case 'yn': if (p.a[d.q]===d.v) delete p.a[d.q]; else p.a[d.q]=d.v; dirty(); break;
+    case 'c': p[d.k]=Math.max(0,p[d.k]+Number(d.d)); if(d.k==='people'&&p.buyers>p.people)p.buyers=p.people; if(d.k==='buyers'&&p.buyers>p.people)p.people=p.buyers; dirty(); break;
+    case 'best': p.best=toggle(p.best,d.q); dirty(); break;
+    case 'comp': p.comp=d.v; dirty(); break;
+    case 'dec': p.dec=p.dec===d.q?'':d.q; dirty(); break;
+    case 'cm': p.cm=toggle(p.cm,d.q); dirty(); break;
+    case 'photo': U.camFor='extra'; $('camIn').value=''; $('camIn').click(); return;
+    case 'voice': voice(p); return;
+    case 'prev': U.sheet=null; if (t.i>0) { t.i--; store(); render(); } else { U.draft={ri:D.routes.findIndex(r=>r.name===t.route), date:t.date, driver:t.driver, seller:t.seller, car:t.car}; U.need=[]; U.scr='home'; render(); } return;
+    case 'next': U.sheet=null; if (t.i<t.points.length-1) { t.i++; store(); } else U.scr='sum'; render(); return;
+    case 'back': U.scr='point'; render(); return;
+    case 'finish': t.finished=true; t.finishedAt=todayStr()+' '+nowHM(); dirty(); break;
+    default: return;
+  }
+  render(true);
+}
+
+function getGps(p){
+  if (!navigator.geolocation) { p.gpsErr='GPS недоступний на телефоні'; dirty(); render(true); return; }
+  U.gpsBusy=true; p.gpsErr=''; render(true);
+  navigator.geolocation.getCurrentPosition(pos=>{ p.gps={lat:+pos.coords.latitude.toFixed(6), lng:+pos.coords.longitude.toFixed(6), acc:pos.coords.accuracy}; p.gpsErr=''; U.gpsBusy=false; dirty(); if(U.scr==='point')render(true); },
+    err=>{ U.gpsBusy=false; p.gpsErr=err.code===1?'немає дозволу на геолокацію':'не знайдено (РЕБ?)'; dirty(); if(U.scr==='point')render(true); },
+    {enableHighAccuracy:true, timeout:20000, maximumAge:30000});
+}
+
+// Фото: стискаємо до 1280 px, зберігаємо в телефоні до відправки
+$('camIn').addEventListener('change', async e=>{
+  const f=e.target.files[0]; if(!f) return; const t=trip(), p=t.points[t.i];
+  const img=await new Promise((res,rej)=>{ const i=new Image(); i.onload=()=>res(i); i.onerror=rej; i.src=URL.createObjectURL(f); });
+  const draw=(max,q)=>{ const k=Math.min(1,max/Math.max(img.width,img.height)); const c=document.createElement('canvas'); c.width=Math.round(img.width*k); c.height=Math.round(img.height*k); c.getContext('2d').drawImage(img,0,0,c.width,c.height); return c.toDataURL('image/jpeg',q); };
+  const big=draw(1280,0.72), th=draw(140,0.6); URL.revokeObjectURL(img.src);
+  const fid='f'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+  const main = U.camFor==='main'; U.camFor=null;
+  await fput({fid, trip:t.id, n:t.i+1, kind:main?'main':'photo', mime:'image/jpeg', b64:big.split(',')[1]});
+  if (main) { p.mainPhoto={fid, th, at:nowHM()}; p.nophoto=''; } else p.photos.push({fid, th});
+  dirty(); render(true);
+});
+$('audIn').addEventListener('change', async e=>{ const f=e.target.files[0]; if(f) await saveVoice(f); });
+
+async function voice(p){
+  if (U.rec) { U.rec.stop(); return; }
+  if (!navigator.mediaDevices || !window.MediaRecorder) { $('audIn').value=''; $('audIn').click(); return; }
+  try {
+    const stream=await navigator.mediaDevices.getUserMedia({audio:true});
+    const mime=['audio/webm','audio/mp4','audio/aac'].find(m=>MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(m))||'';
+    const rec=new MediaRecorder(stream, mime?{mimeType:mime}:{}); const parts=[];
+    rec.ondataavailable=e=>parts.push(e.data);
+    rec.onstop=async()=>{ stream.getTracks().forEach(t=>t.stop()); U.rec=null; await saveVoice(new Blob(parts,{type:rec.mimeType||mime||'audio/mp4'})); };
+    rec.start(); U.rec=rec; render(true);
+  } catch(e) { alert('Дозвольте доступ до мікрофона'); }
+}
+async function saveVoice(blob){
+  const t=trip(), p=t.points[t.i];
+  const b64=await new Promise(r=>{ const fr=new FileReader(); fr.onload=()=>r(String(fr.result).split(',')[1]); fr.readAsDataURL(blob); });
+  const fid='v'+Date.now().toString(36);
+  await fput({fid, trip:t.id, n:t.i+1, kind:'voice', mime:blob.type||'audio/mp4', b64});
+  p.voices.push({fid}); dirty(); render(true);
+}
+
+async function loadPromoters(){ try { const j=await api({a:'promoters'}); if(j.ok){ D.promoters=j.list; store(); if(U.scr==='login') render(); } } catch(e){} }
+async function loadMy(){ try { const j=await api({a:'my'}); if(j.ok){ D.my=j.my; D.myAt=nowHM(); store(); if(U.scr==='my') render(true); } } catch(e){} }
+
+document.addEventListener('click', e=>{ const b=e.target.closest('[data-a]'); if(b) act(b.dataset.a, b.dataset); });
+document.addEventListener('input', e=>{ const t=trip(); const el=e.target;
+  if (el.dataset.f && t) { t.points[t.i][el.dataset.f]=el.value; dirty(); bar(); } });
+document.addEventListener('change', e=>{ const t=trip(); const el=e.target;
+  if (el.dataset.t && t && el.value) { t.points[t.i][el.dataset.t]=el.value; dirty(); render(true); } });
+
+// Старіші за 31 день і відправлені — видаляємо з телефона
+Object.values(D.trips).forEach(t=>{ if (!t.dirty && Date.now()-t.created>31*864e5) delete D.trips[t.id]; }); store();
+
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
+render();
+if (!D.token) loadPromoters(); else { if (!D.initAt || Date.now()-D.initAt>36e5) loadInit(); sync(); }
+}
+</script>
+</body>
+</html>
