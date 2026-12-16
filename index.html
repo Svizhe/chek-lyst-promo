@@ -253,7 +253,7 @@ function vPoint(){
   else {
     h += `<div class="card"><div class="kv"><b>Прибуття</b><span><input type="time" class="tm" data-t="arr" value="${esc(p.arr)}"> ${pill(arrSt(p.arr,pl[0]))}</span></div>
     ${D.cfg.res?`<div class="chips" style="margin-top:4px"><button class="chip ${p.extra?'on':''}" data-a="extra">${esc(D.cfg.res)}</button></div>`:''}
-    ${p.gps?`<div class="ok">GPS ✓ (±${Math.round(p.gps.acc)} м)</div>`:U.gpsBusy?`<div class="hint">Визначаю GPS…</div>`:`<div class="bad">GPS: ${esc(p.gpsErr||'не отримано')} <button class="link" data-a="gps">повторити</button></div>`}</div>`;
+    ${p.gps?`<div class="ok">GPS ✓ (±${Math.round(p.gps.acc)} м)</div>`:U.gpsBusy?`<div class="hint">Визначаю GPS…</div>`:`<div class="bad">GPS: ${esc(p.gpsErr||'не отримано')} <button class="link" data-a="gps">повторити</button></div>${/дозволу/.test(p.gpsErr||'')?`<p class="hint">Натисніть «повторити» і далі «Дозволити». Якщо запиту немає: Параметри → Конфіденційність і безпека → Служби локації → Chrome і «Веб-сайти Safari» → «Коли використовується».</p>`:''}`}</div>`;
     if (!p.mainPhoto && !p.nophoto) {
       h += `<div class="card"><h3>Фото точки — обов’язково</h3><p class="hint" style="margin-top:0">Машина + орієнтир з маршрутного листа. Без фото чек-лист точки не відкриється.</p>
       <button class="btn grn" data-a="mainphoto">${CAM}Зробити фото точки</button><button class="link" data-a="nophotoask">Камера не працює</button></div></div>`;
@@ -379,13 +379,15 @@ async function act(a, d){
       if (U.need.length) break;
       const r=D.routes[U.draft.ri], id=Date.now().toString(36)+Math.random().toString(36).slice(2,6);
       D.trips[id]={id, created:Date.now(), date:dt, route:r.name, driver:dr, seller:U.draft.seller, car:U.draft.car, i:0, points:r.points.map(newPoint), finished:false};
-      D.cur=id; U.scr='point'; dirty(); break; }
-    case 'arr': p.arr=nowHM(); U.camFor='main'; $('camIn').value=''; $('camIn').click(); dirty(); getGps(p); break;
+      D.cur=id; U.scr='point'; dirty(); gpsWarm(); break; }
+    case 'arr': p.arr=nowHM(); dirty(); getGps(p);
+      // Камеру відкриваємо одразу лише коли дозвіл GPS уже є — інакше iPhone глушить запит геолокації
+      if (gpsOk()) { U.camFor='main'; $('camIn').value=''; $('camIn').click(); } break;
     case 'mainphoto': U.camFor='main'; $('camIn').value=''; $('camIn').click(); return;
     case 'nophotoask': U.sheet='nophoto'; break;
     case 'nophoto': p.nophoto=d.q; U.sheet=null; dirty(); break;
     case 'dep': p.dep=nowHM(); dirty(); break;
-    case 'gps': getGps(p); return;
+    case 'gps': if (/дозволу/.test(p.gpsErr||'')) { try { sessionStorage.setItem('gpsRetry','1'); } catch(e){} location.reload(); return; } getGps(p); return;
     case 'extra': p.extra=p.extra?'':D.cfg.res; dirty(); break;
     case 'skipask': U.sheet='skip'; break;
     case 'skip': p.skip=d.q; U.sheet=t.i<t.points.length-1?'next':null; dirty(); break;
@@ -408,11 +410,16 @@ async function act(a, d){
   render(true);
 }
 
+function gpsOk(){ try { return localStorage.getItem('gpsOk')==='1'; } catch(e){ return false; } }
+function gpsWarm(){ // запит дозволу у спокійний момент — на «Почати»
+  if (!navigator.geolocation || gpsOk()) return;
+  navigator.geolocation.getCurrentPosition(()=>{ try { localStorage.setItem('gpsOk','1'); } catch(e){} }, ()=>{}, {enableHighAccuracy:true, timeout:20000, maximumAge:60000});
+}
 function getGps(p){
   if (!navigator.geolocation) { p.gpsErr='GPS недоступний на телефоні'; dirty(); render(true); return; }
   U.gpsBusy=true; p.gpsErr=''; render(true);
-  navigator.geolocation.getCurrentPosition(pos=>{ p.gps={lat:+pos.coords.latitude.toFixed(6), lng:+pos.coords.longitude.toFixed(6), acc:pos.coords.accuracy}; p.gpsErr=''; U.gpsBusy=false; dirty(); if(U.scr==='point')render(true); },
-    err=>{ U.gpsBusy=false; p.gpsErr=err.code===1?'немає дозволу на геолокацію':'не знайдено (РЕБ?)'; dirty(); if(U.scr==='point')render(true); },
+  navigator.geolocation.getCurrentPosition(pos=>{ try { localStorage.setItem('gpsOk','1'); } catch(e){} p.gps={lat:+pos.coords.latitude.toFixed(6), lng:+pos.coords.longitude.toFixed(6), acc:pos.coords.accuracy}; p.gpsErr=''; U.gpsBusy=false; dirty(); if(U.scr==='point')render(true); },
+    err=>{ U.gpsBusy=false; if(err.code===1){ try { localStorage.removeItem('gpsOk'); } catch(e){} } p.gpsErr=err.code===1?'немає дозволу на геолокацію':'не знайдено (РЕБ?)'; dirty(); if(U.scr==='point')render(true); },
     {enableHighAccuracy:true, timeout:20000, maximumAge:30000});
 }
 
@@ -464,6 +471,7 @@ Object.values(D.trips).forEach(t=>{ if (!t.dirty && Date.now()-t.created>31*864e
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
 render();
+try { if (sessionStorage.getItem('gpsRetry')) { sessionStorage.removeItem('gpsRetry'); const t=trip(); if (t && !t.finished) { U.scr='point'; render(); const p=t.points[t.i]; if (p && p.arr && !p.gps) getGps(p); } } } catch(e){}
 if (!D.token) loadPromoters(); else { if (!D.initAt || Date.now()-D.initAt>36e5) loadInit(); sync(); }
 }
 </script>
