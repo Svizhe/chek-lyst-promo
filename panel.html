@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Панель Промо — Свіже з Ферми</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #0f2a3a; overflow: hidden; }
+  iframe { border: 0; width: 100%; height: 100%; display: block; }
+  #msg { display: none; color: #e6f0f4; font: 16px Arial, sans-serif; text-align: center; padding: 80px 20px; line-height: 1.6; }
+</style>
+</head>
+<body>
+<!-- Сторінка-рамка: панель відкривається всередині, тому Google не показує плашку зверху.
+     Тут лише код. Особистий ключ береться з посилання (?k=...) і ніде не зберігається. -->
+<div id="msg">Доступ лише за особистим посиланням.<br>Попросіть посилання у власника таблиці.</div>
+<iframe id="f" title="Панель Промо" allow="clipboard-write; fullscreen"></iframe>
+<script>
+  var ДОДАТОК = 'https://script.google.com/macros/s/AKfycbzrLTAe22x7hoXSSE1ubxahPWwm9xYnkq1YDS6_F7nmh77NL3cA4gEeoKM0VK6EQ4-k/exec';
+  var ключ = (location.search.match(/[?&]k=([a-f0-9]{32})(?:&|$)/) || [])[1] || '';
+  if (ключ) document.getElementById('f').src = ДОДАТОК + '?view=panel&k=' + ключ;
+  else { document.getElementById('f').style.display = 'none'; document.getElementById('msg').style.display = 'block'; }
+</script>
+</body>
+</html>
