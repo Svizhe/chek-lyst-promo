@@ -33,6 +33,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .req{color:#d0021b;font-size:22px;line-height:0;vertical-align:-4px;margin-left:3px}
 .fld{width:100%;border:1px solid #b9cfd9;border-radius:12px;padding:12px;font-size:16px;background:#fff;color:#0f2a3a}
 .fld.need{border:2px solid #d0021b;background:#fff4f4}
+.q.need{border:2px solid #d0021b;background:#fff4f4;border-radius:12px;padding:7px 10px}
 .btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;border:0;border-radius:14px;padding:15px;font-size:17px;font-weight:600;background:#1f4e63;color:#fff;margin-top:12px}
 .btn.sec{background:#e1edf2;color:#1f4e63}.btn.red{background:#fbe3e3;color:#8a1c1c}.btn.grn{background:#3aa76d;color:#fff}
 .btn svg{width:24px;height:24px;flex:none}
@@ -100,7 +101,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 {
 // ════════ НАЛАШТУВАННЯ ════════
 const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzrLTAe22x7hoXSSE1ubxahPWwm9xYnkq1YDS6_F7nmh77NL3cA4gEeoKM0VK6EQ4-k/exec';
-const VERSION = '1.0';
+const VERSION = '1.1';
 
 // ════════ ДОВІДНИКИ ════════
 const G = [['Локація',['Погоджено з владою','Є дозвіл','Видиме місце','Реклама на підходах']],
@@ -238,6 +239,7 @@ function vTitle(){
   <div class="lb">Водій<span class="req">*</span></div><input class="fld${n('v')}" id="fV" placeholder="Прізвище та ім’я" value="${esc(t.driver)}">
   <div class="lb">Продавець <span class="opt">(пусто, якщо водій-продавець)</span></div><input class="fld" id="fS" value="${esc(t.seller)}">
   <div class="lb">№ авто <span class="opt">(необов’язково)</span></div><input class="fld" id="fA" placeholder="АІ 1234 КМ" value="${esc(t.car)}">
+  <div class="q${n('g')}" style="margin-top:12px;border-top:0"><span class="lb" style="margin:0">Дегустація сьогодні?<span class="req">*</span></span><span class="yn"><button data-a="deg" data-v="так" class="${t.deg==='так'?'y':''}">Так</button><button data-a="deg" data-v="ні" class="${t.deg==='ні'?'n':''}">Ні</button></span></div>
   ${U.need.length?`<p class="bad" style="font-weight:700;margin-top:10px">Заповніть поля з червоною зірочкою</p>`:`<p class="hint"><span class="req" style="font-size:16px">*</span> — обов’язково перед початком</p>`}
   <button class="btn" data-a="start">Почати маршрут</button><button class="btn sec" data-a="go" data-s="home">Назад</button></div>`;
 }
@@ -262,6 +264,7 @@ function vPoint(){
       return h + navHtml(t,i,n,p);
     }
     h += `<div class="card"><div class="kv"><b>Фото точки</b>${p.mainPhoto?`<span>${p.mainPhoto.th?`<img src="${p.mainPhoto.th}" alt="фото точки" style="width:54px;height:54px;border-radius:8px;object-fit:cover;vertical-align:middle">`:''} ${esc(p.mainPhoto.at)} ${p.mainPhoto.url?'✓':''}</span>`:`<span class="bad">${esc(p.nophoto)}</span>`}</div></div>`;
+    h += `<div class="card"><div class="q" style="border-top:0"><span><b>Буде часткова розклейка?</b></span><span class="yn"><button data-a="rozk" data-v="так" class="${p.rozk==='так'?'y':''}">Так</button><button data-a="rozk" data-v="ні" class="${p.rozk==='ні'?'n':''}">Ні</button></span></div></div>`;
     G.forEach(g=>{
       h += `<div class="card"><h3>${g[0]}</h3>${g[1].map(q=>yn(p,q)).join('')}</div>`;
       if (g[0]==='Локація') h += `<div class="card"><h3>Трафік</h3><div class="cnt">
@@ -315,6 +318,7 @@ function vSum(){
   const order=['По графіку','Запізнення','Пізній виїзд','Порушення','Ранній виїзд','Ранній приїзд','Пропуск'];
   return top()+`<div class="wrap"><div class="hd"><b>Підсумок виїзду</b><small>${esc(t.route)} · ${esc(t.date)}</small></div>
   ${c.left?`<p class="warn" style="font-weight:700">Не завершено точок: ${c.left}. Можна повернутися і дописати.</p>`:''}
+  <div class="card"><div class="q" style="border-top:0"><span><b>Дегустація сьогодні</b></span><span class="yn"><button data-a="tdeg" data-v="так" class="${t.deg==='так'?'y':''}">Так</button><button data-a="tdeg" data-v="ні" class="${t.deg==='ні'?'n':''}">Ні</button></span></div></div>
   <div class="card"><h3>Точки</h3><div class="kv"><b>Пройдено</b><b>${c.done} з ${t.points.length}</b></div>
   ${order.filter(s=>c.cnt[s]).map(s=>`<div class="kv"><span>${pill(s)}</span><b>${c.cnt[s]}</b></div>`).join('')}</div>
   <div class="card"><h3>Показники</h3>
@@ -349,7 +353,7 @@ const VIEWS={login:vLogin,home:vHome,title:vTitle,point:vPoint,sum:vSum,hist:vHi
 function render(keep){ const y=keep?scrollY:0; $('app').innerHTML=VIEWS[U.scr](); bar(); scrollTo(0,keep?y:0); }
 
 // ════════ ДІЇ ════════
-const newPoint = plan => ({plan, arr:'', dep:'', gps:null, gpsErr:'', mainPhoto:null, nophoto:'', skip:'', extra:'', a:{}, mins:10, people:0, buyers:0, best:[], pour:'', own:'', none:'', comp:'', who:'', cgoods:'', cprice:'', dec:'', cm:[], txt:'', photos:[], voices:[]});
+const newPoint = plan => ({plan, arr:'', dep:'', gps:null, gpsErr:'', mainPhoto:null, nophoto:'', skip:'', extra:'', a:{}, mins:10, people:0, buyers:0, best:[], pour:'', own:'', none:'', comp:'', who:'', cgoods:'', cprice:'', dec:'', cm:[], txt:'', photos:[], voices:[], rozk:''});
 const toggle = (arr,v) => arr.includes(v) ? arr.filter(x=>x!==v) : arr.concat([v]);
 
 async function act(a, d){
@@ -371,15 +375,20 @@ async function act(a, d){
       break;
     case 'logout': D.token=null; D.name=''; store(); U.scr='login'; loadPromoters(); break;
     case 'go': U.scr=d.s; U.sheet=null; if (d.s==='my') loadMy(); break;
-    case 'new': U.draft={ri:null, date:todayStr(), driver:'', seller:'', car:''}; U.need=[]; U.scr='title'; if (!D.routes.length) loadInit(); break;
+    case 'new': U.draft={ri:null, date:todayStr(), driver:'', seller:'', car:'', deg:''}; U.need=[]; U.scr='title'; if (!D.routes.length) loadInit(); break;
+    case 'deg': {   // поля титулу зберігаємо перед перемальовуванням, щоб набране не зникло
+      const ri=$('fR').value; Object.assign(U.draft,{ri:ri===''?null:Number(ri), date:isoToUa($('fD').value), driver:$('fV').value, seller:$('fS').value, car:$('fA').value, deg:d.v});
+      U.need=U.need.filter(k=>k!=='g'); break; }
+    case 'tdeg': t.deg=d.v; dirty(); break;
+    case 'rozk': p.rozk=p.rozk===d.v?'':d.v; dirty(); break;
     case 'open': D.cur=d.id; store(); U.scr='point'; break;
     case 'start': {
       const ri=$('fR').value, dt=isoToUa($('fD').value), dr=$('fV').value.trim();
       Object.assign(U.draft,{ri:ri===''?null:Number(ri), date:dt, driver:dr, seller:$('fS').value.trim(), car:$('fA').value.trim()});
-      U.need=[ri===''&&'r', !dt&&'d', !dr&&'v'].filter(Boolean);
+      U.need=[ri===''&&'r', !dt&&'d', !dr&&'v', !U.draft.deg&&'g'].filter(Boolean);
       if (U.need.length) break;
       const r=D.routes[U.draft.ri], id=Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-      D.trips[id]={id, created:Date.now(), date:dt, route:r.name, driver:dr, seller:U.draft.seller, car:U.draft.car, i:0, points:r.points.map(newPoint), finished:false};
+      D.trips[id]={id, created:Date.now(), date:dt, route:r.name, driver:dr, seller:U.draft.seller, car:U.draft.car, deg:U.draft.deg, i:0, points:r.points.map(newPoint), finished:false};
       D.cur=id; U.scr='point'; dirty(); gpsWarm(); break; }
     case 'arr': p.arr=nowHM(); dirty(); getGps(p);
       // Камеру відкриваємо одразу лише коли дозвіл GPS уже є — інакше iPhone глушить запит геолокації
@@ -402,7 +411,7 @@ async function act(a, d){
     case 'cm': p.cm=toggle(p.cm,d.q); dirty(); break;
     case 'photo': U.camFor='extra'; $('camIn').value=''; $('camIn').click(); return;
     case 'voice': voice(p); return;
-    case 'prev': U.sheet=null; if (t.i>0) { t.i--; store(); render(); } else { U.draft={ri:D.routes.findIndex(r=>r.name===t.route), date:t.date, driver:t.driver, seller:t.seller, car:t.car}; U.need=[]; U.scr='home'; render(); } return;
+    case 'prev': U.sheet=null; if (t.i>0) { t.i--; store(); render(); } else { U.draft={ri:D.routes.findIndex(r=>r.name===t.route), date:t.date, driver:t.driver, seller:t.seller, car:t.car, deg:t.deg||''}; U.need=[]; U.scr='home'; render(); } return;
     case 'next': U.sheet=null; if (t.i<t.points.length-1) { t.i++; store(); } else U.scr='sum'; render(); return;
     case 'back': U.scr='point'; render(); return;
     case 'finish': t.finished=true; t.finishedAt=todayStr()+' '+nowHM(); dirty(); break;
